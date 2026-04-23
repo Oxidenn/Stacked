@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STACKED — Launch</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#07070a;color:#efefef;font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px}
+.orb{position:fixed;top:-200px;left:50%;transform:translateX(-50%);width:700px;height:400px;background:radial-gradient(ellipse,rgba(212,255,0,0.08) 0%,transparent 68%);pointer-events:none}
+.title{font-family:'Bebas Neue',sans-serif;font-size:clamp(100px,18vw,180px);line-height:.9;color:#d4ff00;text-shadow:0 0 80px rgba(212,255,0,.3);letter-spacing:.04em;margin-bottom:28px}
+.lbl{font-family:'DM Mono',monospace;font-size:11px;color:#555566;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px}
+.country{font-family:'DM Mono',monospace;font-size:20px;color:#d4ff00;margin-bottom:20px}
+.paris-time{font-family:'DM Mono',monospace;font-size:13px;color:#555566;margin-bottom:6px}
+.local-time{font-family:'DM Mono',monospace;font-size:15px;color:#efefef;margin-bottom:48px}
+.cd{display:flex;align-items:flex-end;justify-content:center;gap:6px;flex-wrap:wrap}
+.cd-unit{display:flex;flex-direction:column;align-items:center;gap:6px}
+.cd-num{font-family:'Bebas Neue',sans-serif;font-size:clamp(80px,14vw,130px);line-height:1;color:#efefef;min-width:2ch}
+.cd-sep{font-family:'Bebas Neue',sans-serif;font-size:clamp(80px,14vw,130px);line-height:1;color:#2e2e3a;padding-bottom:28px}
+.cd-lbl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.2em;color:#555566;text-transform:uppercase}
+.live{display:none;font-family:'Bebas Neue',sans-serif;font-size:90px;color:#d4ff00;text-shadow:0 0 50px rgba(212,255,0,.5);animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.5}}
+</style>
+</head>
+<body>
+<div class="orb"></div>
+<div class="title">STACKED</div>
+<div class="lbl">tu es depuis</div>
+<div class="country" id="country">—</div>
+<div class="paris-time">vendredi 24 avril 2026 à 23:00 (Paris)</div>
+<div class="local-time" id="local-time">—</div>
+<div class="cd" id="cd">
+  <div class="cd-unit"><div class="cd-num" id="d">--</div><div class="cd-lbl">jours</div></div>
+  <div class="cd-sep">:</div>
+  <div class="cd-unit"><div class="cd-num" id="h">--</div><div class="cd-lbl">heures</div></div>
+  <div class="cd-sep">:</div>
+  <div class="cd-unit"><div class="cd-num" id="m">--</div><div class="cd-lbl">minutes</div></div>
+  <div class="cd-sep">:</div>
+  <div class="cd-unit"><div class="cd-num" id="s">--</div><div class="cd-lbl">secondes</div></div>
+</div>
+<div class="live" id="live">STACKED EST LIVE !</div>
+
+<script>
+// vendredi 24 avril 2026 23:00 Paris (CEST = UTC+2) = 21:00 UTC
+const LAUNCH = new Date(Date.UTC(2026, 3, 24, 21, 0, 0));
+const p2 = n => String(Math.floor(n)).padStart(2,'0');
+
+const TZ_COUNTRY = {
+  'Europe/Paris':'France','Europe/London':'Royaume-Uni','Europe/Berlin':'Allemagne',
+  'Europe/Madrid':'Espagne','Europe/Rome':'Italie','Europe/Brussels':'Belgique',
+  'Europe/Amsterdam':'Pays-Bas','Europe/Zurich':'Suisse','Europe/Lisbon':'Portugal',
+  'Europe/Warsaw':'Pologne','Europe/Stockholm':'Suède','Europe/Oslo':'Norvège',
+  'Europe/Copenhagen':'Danemark','Europe/Helsinki':'Finlande','Europe/Athens':'Grèce',
+  'Europe/Bucharest':'Roumanie','Europe/Budapest':'Hongrie','Europe/Prague':'Tchéquie',
+  'Europe/Vienna':'Autriche','Europe/Kiev':'Ukraine','Europe/Istanbul':'Turquie',
+  'Europe/Moscow':'Russie','Africa/Casablanca':'Maroc','Africa/Algiers':'Algérie',
+  'Africa/Tunis':'Tunisie','Africa/Lagos':'Nigeria','Africa/Accra':'Ghana',
+  'Africa/Johannesburg':'Afrique du Sud','Africa/Nairobi':'Kenya','Africa/Cairo':'Égypte',
+  'Asia/Riyadh':'Arabie Saoudite','Asia/Dubai':'Émirats Arabes Unis',
+  'Asia/Jerusalem':'Israël','Asia/Tehran':'Iran','Asia/Karachi':'Pakistan',
+  'Asia/Kolkata':'Inde','Asia/Dhaka':'Bangladesh','Asia/Bangkok':'Thaïlande',
+  'Asia/Ho_Chi_Minh':'Vietnam','Asia/Jakarta':'Indonésie','Asia/Singapore':'Singapour',
+  'Asia/Shanghai':'Chine','Asia/Hong_Kong':'Hong Kong','Asia/Manila':'Philippines',
+  'Asia/Seoul':'Corée du Sud','Asia/Tokyo':'Japon',
+  'Australia/Perth':'Australie (Perth)','Australia/Sydney':'Australie (Sydney)',
+  'Pacific/Auckland':'Nouvelle-Zélande',
+  'America/Sao_Paulo':'Brésil','America/Argentina/Buenos_Aires':'Argentine',
+  'America/Santiago':'Chili','America/Caracas':'Venezuela','America/Lima':'Pérou',
+  'America/Bogota':'Colombie','America/New_York':'USA (New York)',
+  'America/Chicago':'USA (Chicago)','America/Denver':'USA (Denver)',
+  'America/Los_Angeles':'USA (Los Angeles)','America/Anchorage':'USA (Alaska)',
+  'Pacific/Honolulu':'USA (Hawaii)','America/Toronto':'Canada (Toronto)',
+  'America/Vancouver':'Canada (Vancouver)','America/Mexico_City':'Mexique',
+};
+
+function getLocalLaunch(tz) {
+  // Extrait HH:MM et le numéro du jour dans le fuseau du visiteur
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, year:'numeric', month:'numeric', day:'numeric',
+    hour:'2-digit', minute:'2-digit', hour12: false
+  });
+  const parts = fmt.formatToParts(LAUNCH);
+  const get = t => parseInt((parts.find(p=>p.type===t)||{}).value||'0');
+  let hh = get('hour'); if(hh===24) hh=0;
+  const mm = get('minute');
+  const day = get('day');
+  // Jour forcé selon le numéro de date — jamais calculé depuis Date.now()
+  const JOURS = {23:'jeudi 23 avril', 24:'vendredi 24 avril', 25:'samedi 25 avril', 26:'dimanche 26 avril'};
+  const jourStr = JOURS[day] || ('le ' + day + ' avril');
+  return jourStr + ' à ' + p2(hh) + ':' + p2(mm);
+}
+
+function init() {
+  let tz = 'UTC';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e){}
+  document.getElementById('country').textContent = TZ_COUNTRY[tz] || tz;
+  try {
+    document.getElementById('local-time').textContent = getLocalLaunch(tz) + ' chez toi';
+  } catch(e) {}
+}
+
+function tick() {
+  const diff = LAUNCH - Date.now();
+  if (diff <= 0) {
+    document.getElementById('cd').style.display = 'none';
+    document.getElementById('live').style.display = 'block';
+    return;
+  }
+  const tot = Math.floor(diff / 1000);
+  document.getElementById('d').textContent = p2(Math.floor(tot/86400));
+  document.getElementById('h').textContent = p2(Math.floor(tot/3600)%24);
+  document.getElementById('m').textContent = p2(Math.floor(tot/60)%60);
+  document.getElementById('s').textContent = p2(tot%60);
+}
+
+init(); tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
